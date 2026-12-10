@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#182b64"><meta name="description" content="Match whole surplus sheets across campus studios and reconcile pickups and returns in a local ledger.">
+<title>Sheet Relay · Campus stock exchange</title><link rel="stylesheet" href="style.css"><script src="app.mjs" type="module"></script></head>
+<body>
+<a href="#exchange" class="skip">Skip to exchange</a>
+<header class="rail"><div class="shell navrow"><a class="identity" href="#top"><span class="mark" aria-hidden="true"><i></i><i></i></span>Sheet Relay</a>
+<nav aria-label="Main navigation"><a href="#exchange">Exchange</a><a href="#handoffs">Handoffs</a><a href="#audit">Audit</a></nav>
+<label class="board-switch"><span class="status-dot"></span><span class="sr">Choose workspace</span><select id="desk"><option value="practice">Practice desk</option><option value="local">My stockroom</option></select></label></div></header>
+<main class="shell" id="top">
+  <section class="intro"><div><p class="kicker">Campus stock exchange</p><h1>Find the next <em>studio.</em></h1><p class="lead">Match whole sheets to real requests. Track what changes hands.</p></div>
+    <div class="post-buttons"><button class="button light" id="post-offer">+ Post surplus</button><button class="button primary" id="post-request">+ Add request</button></div></section>
+  <div class="metric-band" aria-label="Ledger totals"><div class="metric"><strong id="shelf-total">0</strong><span>Sheets on shelf</span></div><div class="metric"><strong id="hold-total">0</strong><span>On hold</span></div><div class="metric"><strong id="pickup-total">0</strong><span>Net sheets collected</span></div><div class="metric impact"><strong><b id="area-total">0</b> <small>cm²</small></strong><span>Net at-risk area collected</span></div></div>
+  <p id="notice" role="status" aria-live="polite"></p>
+  <div class="exchange" id="exchange">
+    <section class="requests panel"><div class="heading"><h2>Studio requests</h2><span class="counter" id="requests-count">0</span></div><div id="request-list"></div></section>
+    <section class="matches panel" aria-labelledby="match-heading"><div class="heading"><h2 id="match-heading">Matching surplus</h2><span class="small-label" id="match-count"></span></div><div id="request-brief"></div><div id="match-list"></div><details id="other-stocks"><summary id="other-count">Other shelf stock</summary><div id="other-list"></div></details></section>
+  </div>
+  <section class="panel transfer" id="handoffs"><div class="heading"><div><p class="kicker">Pickup desk</p><h2>Handoff tickets</h2></div><span class="counter" id="ticket-count">0</span></div><div id="tickets"></div></section>
+  <section class="panel audit" id="audit"><div class="heading"><div><p class="kicker">Material accounting</p><h2>Movement audit</h2></div><button class="button light quiet" id="export-audit">Download CSV ↓</button></div>
+    <div class="audit-note"><strong>How the area is counted</strong><p>A collection adds sheet width × height × quantity only for stock its donor marked “headed to recycling.” A return subtracts the same area. Holds and releases contribute zero. The destination is self-reported.</p></div>
+    <div class="table-scroll"><table><thead><tr><th>Movement</th><th>Studio / route</th><th>Sheets</th><th>At-risk change</th></tr></thead><tbody id="audit-rows"></tbody></table></div>
+    <button id="more-audit" class="text-button" hidden>Show earlier movements</button>
+  </section>
+  <footer><strong>Sheet Relay</strong><span id="storage-label">Loading local desk…</span></footer>
+</main>
+<dialog id="new-entry"><form id="entry-form"><div class="dialog-top"><div><p class="kicker">Stockroom record</p><h2 id="dialog-title">Post surplus</h2></div><button type="button" class="close" aria-label="Close entry form">×</button></div>
+<label>Studio or group<input name="studio" required maxlength="65" placeholder="e.g. Book arts"></label>
+<label id="name-label"><span>Lot name</span><input name="title" required maxlength="65" placeholder="e.g. Cover stock"></label>
+<label>Material<select id="grade" name="grade"></select></label>
+<div class="dimensions"><label>Width (mm)<input name="width" type="number" required min="1" max="5000" step="1"></label><label>Height (mm)<input name="height" type="number" required min="1" max="5000" step="1"></label><label>Sheets<input name="quantity" type="number" required min="1" max="1000" step="1"></label></div>
+<label id="destination-field">If unclaimed<select id="destination" name="destination"><option value="stored">Kept in storage</option><option value="recycling">Headed to recycling</option></select></label>
+<label class="check" id="turn-field" hidden><input type="checkbox" name="turn" checked> Allow a 90° turn</label>
+<p id="form-error" role="alert"></p><div class="form-actions"><button type="button" class="button light close">Cancel</button><button type="submit" class="button primary" id="submit-entry">Post surplus</button></div></form></dialog>
+<noscript><p>Enable JavaScript to use the exchange.</p></noscript></body></html>
