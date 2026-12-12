@@ -10,7 +10,7 @@ Sheet Relay is a campus stock exchange for unused paper and board. A studio post
 
 Serve the directory with `python -m http.server 8080` and open `http://localhost:8080/`. The app uses the browser's native JavaScript module loader and stores the desk locally. It has no server-side service, API credentials, analytics or external assets.
 
-The **Practice desk** includes fictional records. **My stockroom** starts empty and keeps a separate ledger. Use studio or group names for the donor and recipient. Other tabs on the same browser see saved changes. A named Web Lock serializes movement entries across those tabs. An explicitly labelled session-only desk is available if safe local persistence is unavailable.
+The **Practice desk** includes fictional records. **My stockroom** starts empty and keeps a separate ledger. Use studio or group names for the donor and recipient. Other tabs on the same browser see saved changes. A named Web Lock serializes movement entries across those tabs. An explicitly labelled session-only desk is available if safe local persistence is unavailable at startup. If storage fills up while you are using a saved ledger, the desk rejects the movement and lets you retry. Other tabs continue to see the last saved balance.
 
 1. On the practice desk, select **Critique mounts**. The Photo club accepts 240 × 180 mm mount board and allows a quarter-turn.
 2. Reserve three **Marigold mounts** from the Screen room. The stock is 180 × 240 mm. The ticket holds three sheets and the at-risk area remains zero.
@@ -27,7 +27,7 @@ Usable rectangular stock can reach a studio's recycling bin while a nearby group
 
 The ledger replays bounded, validated events. Inventory and demand balance independently across partial reservations, collections, returns and releases. Matches require the exact material and whole-sheet dimensions, plus an allowed quarter-turn when needed. The desk rejects transfers within the same studio. Matching lists prioritize eligible lots marked for recycling.
 
-Run `node --test ledger.test.mjs` for the event model and 18 generated movement histories. With Python Playwright and Chrome installed, run `python browser_test.py` for real browser coverage of the forms, ticket actions, CSV contents, reload recovery, concurrent requests, corrupt storage and mobile widths.
+Run `node --test ledger.test.mjs app.test.mjs` for the event model, 18 generated movement histories and simulated storage errors. With Python Playwright and Chrome installed, run `python browser_test.py` for real browser coverage of the forms, ticket actions, CSV contents, reload recovery, concurrent requests, corrupt storage and mobile widths.
 
 The prototype is designed for an attendant's shared stockroom device. A multi-site deployment would need shared persistence, authenticated attendants and a physical handoff confirmation. The current ledger can be edited by its device owner.
 

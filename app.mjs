@@ -74,7 +74,7 @@ function drawTickets() {
     return `<article class="ticket" data-ticket="${ticket.id}">
       <div><span class="ticket-id">HANDOFF ${number}</span><h3>${escaped(stock.studio)} → ${escaped(request.studio)}</h3>
         <p class="sub">${escaped(stock.title)} for ${escaped(request.title)} · ${onHold} on hold · ${pickedUp} net collected</p></div>
-      ${onHold || pickedUp ? `<div class="quantity-action"><label>Qty <input class="qty ticket-quantity" aria-label="Handoff ${number} quantity" type="number" min="1" step="1" max="${Math.max(onHold, pickedUp)}" value="1"></label>
+      ${onHold || pickedUp ? `<div class="quantity-action"><label>Qty <input class="qty ticket-quantity" required aria-label="Handoff ${number} quantity" type="number" min="1" step="1" max="${Math.max(onHold, pickedUp)}" value="1"></label>
         ${onHold ? '<button class="movement collect" data-movement="collect">Collect</button><button class="movement" data-movement="release">Release hold</button>' : ''}
         ${pickedUp ? '<button class="movement return" data-movement="return">Return</button>' : ''}</div>` : '<span class="small-label">Closed</span>'}
     </article>`;
@@ -95,6 +95,28 @@ function draw() {
     <td>${escaped(row.detail)}</td><td>${row.quantity}</td><td class="${row.delta > 0 ? 'pos' : row.delta < 0 ? 'neg' : ''}">${row.delta > 0 ? '+' : ''}${format(row.delta / 100)} cm²</td></tr>`).join('') || '<tr><td colspan="4">No movements recorded.</td></tr>';
   byId('more-audit').hidden = latest.length === state.audit.length;
   byId('storage-label').textContent = `${desk === 'practice' ? 'Fictional practice records' : 'Your local stockroom'} · ${temporary.has(desk) ? 'Session only' : 'Saved on this device'}`;
+}
+
+// Do not replace a quantity someone is typing with a new maximum or the default 1.
+// Keep the updated constraints, so an amount that no longer fits must be reviewed.
+function refreshDesk() {
+  const requestId = selected;
+  const pending = [...document.querySelectorAll('input.qty')]
+    .filter(input => input === document.activeElement || input.value !== input.defaultValue)
+    .map(input => {
+      const {stock, ticket} = input.closest('[data-stock], [data-ticket]').dataset;
+      const selector = stock ? `[data-stock="${stock}"]` : `[data-ticket="${ticket}"]`;
+      return {stock, selector, value: input.value, focused: input === document.activeElement};
+    });
+  state = replay(readDesk(desk));
+  draw();
+  for (const field of pending) {
+    if (field.stock && selected !== requestId) continue;
+    const input = document.querySelector(field.selector + ' input.qty');
+    if (!input) continue;
+    input.value = field.value;
+    if (field.focused) input.focus({preventScroll: true});
+  }
 }
 
 function openDesk() {
@@ -121,13 +143,11 @@ async function commit(fields, after) {
   const append = () => {
     const updated = [...readDesk(name), event];
     const next = replay(updated);
-    let sessionOnly = false;
     if (temporary.has(name)) temporary.set(name, updated);
     else {
       try { localStorage.setItem(key(name), JSON.stringify({ version: 1, events: updated })); }
       catch {
-        temporary.set(name, updated);
-        sessionOnly = true;
+        throw new Error('Could not save the change. No movement was recorded. Check browser storage and try again.');
       }
     }
     if (name === desk) {
@@ -135,7 +155,6 @@ async function commit(fields, after) {
       if (event.type === 'request') selected = event.id;
       draw();
       after?.(next.audit.at(-1));
-      if (sessionOnly) notice('Recorded in this session. The browser could not save the latest change to this device.', true);
     }
   };
   try {
@@ -143,7 +162,7 @@ async function commit(fields, after) {
     else await navigator.locks.request(key(name), append);
     return true;
   } catch (error) {
-    try { state = replay(readDesk(desk)); draw(); } catch { /* Keep the last readable view. */ }
+    try { refreshDesk(); } catch { /* Keep the last readable view. */ }
     notice(error.message, true);
     return false;
   }
@@ -151,10 +170,9 @@ async function commit(fields, after) {
 
 byId('desk').addEventListener('change', openDesk);
 window.addEventListener('storage', event => {
-  if (event.key !== key(desk) || temporary.has(desk)) return;
+  if ((event.key !== null && event.key !== key(desk)) || temporary.has(desk)) return;
   try {
-    state = replay(readDesk(desk));
-    draw();
+    refreshDesk();
     notice('Updated from another tab.');
   } catch { notice('Could not read the latest saved ledger.', true); }
 });
@@ -173,21 +191,23 @@ byId('match-list').addEventListener('submit', async event => {
   if (submit.disabled) return;
   submit.disabled = true;
   const quantity = Number(new FormData(form).get('qty'));
-  await commit({ type: 'reserve', stockId: form.dataset.stock, requestId: selected, quantity }, record => {
+  const ok = await commit({ type: 'reserve', stockId: form.dataset.stock, requestId: selected, quantity }, record => {
     notice(`Reserved ${record.quantity} on handoff ${String(record.ticket).padStart(2, '0')}.`);
     byId('handoffs').scrollIntoView({ block: 'nearest' });
   });
+  if (!ok) submit.disabled = false;
 });
-byId('tickets').addEventListener('click', event => {
+byId('tickets').addEventListener('click', async event => {
   const button = event.target.closest('[data-movement]');
-  if (!button) return;
+  if (!button || button.disabled) return;
   const ticket = button.closest('[data-ticket]');
   const amount = ticket.querySelector('input');
   if (!amount.reportValidity()) return;
   button.disabled = true;
-  commit({ type: button.dataset.movement, ticketId: ticket.dataset.ticket, quantity: amount.valueAsNumber }, record => {
+  const ok = await commit({ type: button.dataset.movement, ticketId: ticket.dataset.ticket, quantity: amount.valueAsNumber }, record => {
     notice(`${record.label} · ${record.quantity} ${record.quantity === 1 ? 'sheet' : 'sheets'} on handoff ${String(record.ticket).padStart(2, '0')}.`);
   });
+  if (!ok) button.disabled = false;
 });
 
 const dialog = byId('new-entry');
